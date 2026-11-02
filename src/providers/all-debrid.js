@@ -1,7 +1,7 @@
 /**
  * AllDebrid on the shared core.
  * Magnets and saved links form the library. Magnet files come from a bulk endpoint that takes 20
- * ids at a time, and only link/unlock takes the WARP proxy.
+ * ids at a time, and only link/unlock takes the configured relay.
  */
 
 import { request, hostOf } from './http.js';
@@ -40,6 +40,26 @@ const READY = 4;
 const endpoint = (version, path) => `${BASE}/${version}/${path}?agent=${AGENT}`;
 const auth = apiKey => ({ authorization: `Bearer ${apiKey}` });
 const posted = { 'content-type': 'application/x-www-form-urlencoded' };
+
+/**
+ * Where link/unlock leaves from, configured to avoid NO_SERVER error: an HTTP relay
+ * that forwards it (`https://`), a SOCKS proxy (`socks5h://`), or this machine when neither is set.
+ */
+function unlockRoute() {
+    const relay = process.env.ALLDEBRID_RELAY_URL || process.env.ALLDEBRID_PROXY_URL;
+    const direct = endpoint('v4', 'link/unlock');
+    if (!relay) return { url: direct, headers: {} };
+    if (/^socks/i.test(relay)) return { url: direct, headers: {}, proxyUrl: relay };
+    if (!/^https?:\/\//i.test(relay)) {
+        throw new Error(`[${name}] ALLDEBRID_RELAY_URL must start with https://, http:// or socks`);
+    }
+
+    const token = process.env.ALLDEBRID_RELAY_TOKEN;
+    return {
+        url: `${relay.replace(/\/+$/, '')}/v4/link/unlock?agent=${AGENT}`,
+        headers: token ? { 'x-relay-token': token } : {}
+    };
+}
 
 const form = fields => {
     const body = new URLSearchParams();
@@ -248,12 +268,13 @@ export async function resolveStream(apiKey, resolveRef) {
         throw new ProviderItemGoneError(`[${name}] resolveStream: the reference carries no link`, { provider: name, operation: 'resolveStream' });
     }
 
+    const route = unlockRoute();
     const { data } = await request({
         provider: name, operation: 'resolveStream', endpointClass: 'resolve', apiKey,
-        url: endpoint('v4', 'link/unlock'), method: 'POST',
-        headers: { ...auth(apiKey), ...posted },
+        url: route.url, method: 'POST',
+        headers: { ...auth(apiKey), ...posted, ...route.headers },
         body: form({ link: resolveRef.link }),
-        proxyUrl: process.env.ALLDEBRID_PROXY_URL || undefined
+        proxyUrl: route.proxyUrl
     });
 
     return data.data?.link;

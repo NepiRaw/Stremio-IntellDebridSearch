@@ -389,7 +389,7 @@ Five modules on one contract and six shared files. What differs between provider
 
 | Provider | Library lanes | Files | Play time |
 |---|---|---|---|
-| **AllDebrid** | magnets + saved links (`user/links`), 1 call each | bulk, 20 ids per call. A saved link is one file | `link/unlock`, through WARP: the endpoint refuses a datacenter address |
+| **AllDebrid** | magnets + saved links (`user/links`), 1 call each | bulk, 20 ids per call. A saved link is one file | `link/unlock`, through `ALLDEBRID_RELAY_URL` (HTTP relay or SOCKS) or the legacy WARP proxy: the endpoint refuses server addresses, WARP included since 2026-11-02 |
 | **RealDebrid** | torrents + download history, both paged **sequentially** | 1 call per torrent, none for a download | `unrestrict/link`. A download row is already direct |
 | **TorBox** | torrents + web downloads + usenet, 1 call each per 1000 rows | **inline, zero calls** | `requestdl`, on the lane's own resource and id parameter |
 | **DebridLink** | seedbox + downloader, pages of 100 | **inline, zero calls** | none, `downloadUrl` is direct |

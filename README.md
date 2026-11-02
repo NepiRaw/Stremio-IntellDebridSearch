@@ -131,11 +131,30 @@ services:
 docker-compose up -d
 ```
 
-#### AllDebrid Users: WARP Proxy (Optional)
+#### AllDebrid Users: Unlock Relay
 
-AllDebrid blocks `link/unlock` requests from datacenter IPs (returns `NO_SERVER` errors). The Docker image includes an embedded [Cloudflare WARP](https://one.one.one.one/) proxy that routes only `link/unlock` calls through a residential IP, solving this issue transparently.
+AllDebrid refuses `link/unlock` from server addresses (`NO_SERVER` error) from known datacenters, so a self-hosted addon cannot start playback without a relay. Set `ALLDEBRID_RELAY_URL` to choose where that one call leaves from. Every other AllDebrid call stays direct.
 
-To enable it, add these settings to your `docker-compose.yml`:
+| `ALLDEBRID_RELAY_URL` value | Relay type | Example use |
+|---|---|---|
+| `https://...` | HTTP relay: the addon sends the unlock to `<URL>/v4/link/unlock` | A reverse proxy you host elsewhere that forwards the call to AllDebrid |
+| `socks5h://host:port` | SOCKS proxy: the addon sends the unlock to AllDebrid through the proxy | An SSH tunnel to a machine on a home connection |
+
+```yaml
+services:
+  stremio-intelldebridsearch:
+    environment:
+      - ALLDEBRID_RELAY_URL=https://<your-relay-host>
+      - ALLDEBRID_RELAY_TOKEN=${ALLDEBRID_RELAY_TOKEN}
+```
+
+`ALLDEBRID_RELAY_TOKEN` is sent to an HTTP relay as the `x-relay-token` header, so only your addon can use it. It is never sent to AllDebrid.
+
+#### AllDebrid Users: WARP Proxy (Legacy)
+
+> **⚠️ AllDebrid also refuses `link/unlock` from Cloudflare WARP addresses.** Enabling WARP no longer avoids `NO_SERVER`. Use `ALLDEBRID_RELAY_URL` above instead. WARP stays available in case AllDebrid changes its policy again; when both are set, `ALLDEBRID_RELAY_URL` wins.
+
+The Docker image includes an embedded [Cloudflare WARP](https://one.one.one.one/) proxy that routes only `link/unlock` calls through WARP. To enable it, add these settings to your `docker-compose.yml`:
 
 ```yaml
 services:
@@ -226,7 +245,9 @@ pnpm start
 | `CACHE_DB_PATH`         | ❌       | `./data/debrid-cache.sqlite` | SQLite file for the torrent/file record above                                |
 | `CACHE_STALENESS_HOURS` | ❌       | 72                | How long a recorded torrent stays usable before it is read again                               |
 | `CATALOG_ENRICHMENT_CACHE_CLEANUP_INTERVAL_SECONDS` | ❌ | 21600 | How often expired enrichment cache entries are swept (6 hours)                    |
-| `WARP_ENABLED`          | ❌       | false             | Enables Cloudflare WARP proxy for AllDebrid `link/unlock` (Docker only)                        |
+| `ALLDEBRID_RELAY_URL`   | ❌ Recommended      | (empty)           | Where AllDebrid `link/unlock` leaves from: `https://...` HTTP relay or `socks5h://...` proxy (see AllDebrid Users above) |
+| `ALLDEBRID_RELAY_TOKEN` | ❌ Recommended     | (empty)           | Sent as `x-relay-token` to an HTTP relay; ignored for SOCKS                                    |
+| `WARP_ENABLED`          | ❌       | false             | Legacy: Cloudflare WARP proxy for AllDebrid `link/unlock` (Docker only). AllDebrid blocks WARP since 2026-11-02 |
 | `WARP_LICENSE_KEY`      | ❌       | (empty)           | Optional WARP+ license key for upgraded bandwidth                                              |
 | `WARP_PORT`             | ❌       | 40000             | Internal SOCKS5 proxy port used by WARP (no need to expose)                                    |
 | `WARP_TIMEOUT`          | ❌       | 30                | Seconds to wait for the WARP daemon to reach each state before giving up                       |
