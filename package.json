@@ -1,6 +1,6 @@
 {
 	"name": "intelligent-debrid-search",
-	"version": "2.1.3",
+	"version": "2.1.4",
 	"description": "A smarter Stremio add-on to search downloads and torrents in your Debrid cloud.",
 	"main": "server.js",
 	"scripts": {

@@ -9,7 +9,7 @@ import { logger } from '../utils/logger.js';
 const search = logger.for('SEARCH');
 import { listProviderLibrary } from '../providers/index.js';
 import { extractKeywords } from './keyword-extractor.js';
-import { isSameWork } from './phase-1-title-matching.js';
+import { isSameWork, tokenizeTitle } from './phase-1-title-matching.js';
 import { parseName } from '../parsing/parser.js';
 
 /**
@@ -104,13 +104,18 @@ export async function preFilterTorrentsByKeywords(allTorrents, keywords, aliasVo
     let rescued = 0;
 
     const prepared = prepareKeywords(keywords);
+    const aliasWords = new Set(aliasVocabularies.flatMap(vocabulary => [...vocabulary]));
 
     const relevantTorrents = allTorrents.filter(torrent => {
         if (matchesAnyKeyword(torrent.name, prepared)) {
             return true;
         }
 
-        if (!aliasVocabularies.length || !isSameWork(parseName(torrent.name)?.title, aliasVocabularies)) {
+        if (!aliasWords.size || !tokenizeTitle(torrent.name).some(word => aliasWords.has(word))) {
+            return false;
+        }
+
+        if (!isSameWork(parseName(torrent.name)?.title, aliasVocabularies)) {
             return false;
         }
 

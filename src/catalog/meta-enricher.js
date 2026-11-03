@@ -318,7 +318,7 @@ async function getMetaEnrichment(providerName, torrentDetails) {
     try {
         return await computeMetaEnrichment(providerName, torrentDetails);
     } catch (error) {
-        enrich.warn('Enrichment failed', { id: torrentDetails?.id, error: error.name });
+        enrich.warn('Enrichment failed', { id: torrentDetails?.id, error: error.name, reason: error.message });
         return null;
     }
 }

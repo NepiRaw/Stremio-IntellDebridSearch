@@ -688,6 +688,12 @@ export class CatalogEnrichmentCache {
 
         const existing = this.getMetadata(record.contentKey, now) || null;
         const merged = {
+            background: null,
+            logo: null,
+            descriptionTail: null,
+            releaseInfo: null,
+            imdbRating: null,
+            runtime: null,
             ...existing,
             ...record,
             contentKey: record.contentKey,
